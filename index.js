@@ -1,12 +1,32 @@
 import express from "express";
 import Database from "better-sqlite3";
+import cors from "cors";
 const db = new Database("cinema.db");
 const app = express();
 const PORT = 4000;
 app.use(express.json());
-
+app.use(cors());
 app.get("/", (req, res) => {
   res.send("gg");
+});
+app.get("/movies/:id/tickets", (req, res) => {
+  const id = Number(req.params.id);
+  const movie = id;
+  if (!movie) {
+    return res.status(404).json({ message: "Kino oldosngui" });
+  }
+  const tickets = db
+    .prepare(
+      `SELECT tickets.customer, movies.title,tickets.id
+    FROM tickets
+    JOIN movies ON  movies.id= tickets.movie_id
+    WHERE movie_id = ?`,
+    )
+    .all(id);
+  if (tickets.length === 0) {
+    return res.status(404).json({ message: "Ticket bhgui bna" });
+  }
+  res.status(201).json(tickets);
 });
 
 const findMovie = (id) => {
@@ -26,6 +46,12 @@ const buyTicket = db.transaction((id, customer) => {
 app.get("/movies", (req, res) => {
   const movies = db.prepare(`SELECT * FROM movies`).all();
   res.status(200).json(movies);
+});
+app.get("/movies/:id", (req, res) => {
+  const id = req.params.id;
+  const movie = findMovie(id);
+  if (!movie) return res.status(404).json({ errormessage: "Kino oldsongui" });
+  return res.status(200).json(movie);
 });
 const deleteTicket = db.transaction((id) => {
   const ticket = db.prepare("SELECT * FROM tickets WHERE id = ?").get(id);
